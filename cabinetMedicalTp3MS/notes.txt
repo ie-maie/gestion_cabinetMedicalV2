@@ -1,0 +1,254 @@
+# TP3 — Mise en œuvre d’une architecture Microservices (REST)
+
+## Cas : Cabinet Médical
+
+**Master IPS — Systèmes Distribués Basés sur les Microservices**
+**Faculté des Sciences de Rabat**
+
+---
+
+## 📘 Contexte général
+
+Ce TP correspond au **TP3 : Mise en œuvre d’une architecture Microservices (REST)**.
+Il constitue une évolution directe du **TP2 (architecture SOA + ESB)** vers une **architecture microservices conforme aux bonnes pratiques modernes**.
+
+### Différences majeures avec le TP2
+
+| TP2 (SOA)                               | TP3 (Microservices)                |
+| --------------------------------------- | ---------------------------------- |
+| ESB (Apache Camel) comme point d’entrée | API Gateway (Spring Cloud Gateway) |
+| Dépôt partagé `cabinet-repo`            | ❌ Aucun dépôt partagé              |
+| Entités JPA communes                    | ❌ Aucune entité partagée           |
+| Base de données partagée                | ✅ Une base par service             |
+
+---
+
+## 🎯 Objectifs du TP
+
+* Mettre en place une **architecture microservices REST complète**
+* Concevoir des **microservices autonomes** (API + logique métier + persistance)
+* Implémenter un **API Gateway** comme point d’entrée unique
+* Illustrer les **communications inter-services REST**
+* Mettre en œuvre un **service composite (Dossier Patient)**
+* Appliquer des **règles métiers strictes** et une **gestion d’erreurs cohérente**
+
+---
+
+## 1️⃣ Création du projet Maven multi-modules
+
+### Projet parent
+
+| Élément      | Valeur                |
+| ------------ | --------------------- |
+| GroupId      | `ma.fsr.ms`           |
+| ArtifactId   | `cabinetMedicalTp3MS` |
+| Packaging    | `pom`                 |
+| Java         | 21                    |
+| Spring Boot  | 3.5.9                 |
+| Spring Cloud | 2025.0.0              |
+
+⚠️ Le dossier `src/` doit être supprimé du projet parent.
+
+### Modules du projet
+
+| Module                 | Rôle                                          |
+| ---------------------- | --------------------------------------------- |
+| `api-gateway`          | Point d’entrée externe (Spring Cloud Gateway) |
+| `patient-service`      | Microservice Patient                          |
+| `medecin-service`      | Microservice Médecin                          |
+| `rendezvous-service`   | Microservice Rendez-vous                      |
+| `consultation-service` | Microservice Consultation                     |
+| `dossier-service`      | Microservice composite (Dossier Patient)      |
+
+---
+
+## 2️⃣ Principes clés Microservices (OBLIGATOIRES)
+
+1. ❌ Aucun module partagé (`cabinet-repo` interdit)
+2. ❌ Aucune entité JPA partagée
+3. ✅ Chaque service possède :
+
+   * Ses entités
+   * Ses repositories
+   * Sa base de données (H2)
+4. ✅ Communication inter-services **exclusivement via REST**
+5. ✅ Les clients externes passent **uniquement par l’API Gateway**
+
+---
+
+## 3️⃣ Microservices métiers
+
+Chaque microservice contient :
+
+* Controller REST
+* Couche Service (logique métier)
+* Repository JPA
+* Exceptions personnalisées + handler global
+
+---
+
+## 3.1 🧍 patient-service (port 8082)
+
+### Responsabilités
+
+* CRUD des patients
+
+### Règles métiers
+
+| Règle                        | Message d’erreur                             |
+| ---------------------------- | -------------------------------------------- |
+| Nom obligatoire              | Le nom du patient est obligatoire.           |
+| Téléphone obligatoire        | Le téléphone du patient est obligatoire.     |
+| Date de naissance non future | La date de naissance ne peut pas être future |
+| Patient introuvable          | Patient introuvable : id = X.                |
+
+### API interne
+
+Base : `/internal/api/v1/patients`
+
+| Méthode | Endpoint |
+| ------- | -------- |
+| GET     | `/`      |
+| GET     | `/{id}`  |
+| POST    | `/`      |
+| PUT     | `/{id}`  |
+| DELETE  | `/{id}`  |
+
+---
+
+## 3.2 👨‍⚕️ medecin-service (port 8083)
+
+### Règles métiers
+
+| Règle                  | Message d’erreur                          |
+| ---------------------- | ----------------------------------------- |
+| Nom obligatoire        | Le nom du médecin est obligatoire.        |
+| Email obligatoire      | L’email du médecin est obligatoire.       |
+| Email valide           | Email du médecin invalide.                |
+| Spécialité obligatoire | La spécialité du médecin est obligatoire. |
+| Médecin introuvable    | Médecin introuvable : id = X.             |
+
+### API interne
+
+Base : `/internal/api/v1/medecins`
+
+| Méthode | Endpoint |
+| ------- | -------- |
+| GET     | `/`      |
+| GET     | `/{id}`  |
+| POST    | `/`      |
+| PUT     | `/{id}`  |
+| DELETE  | `/{id}`  |
+
+---
+
+## 3.3 📅 rendezvous-service (port 8084)
+
+### Règles métiers
+
+| Règle             | Message d’erreur                                                |
+| ----------------- | --------------------------------------------------------------- |
+| Date future       | La date du rendez-vous doit être future.                        |
+| Patient existant  | Patient introuvable.                                            |
+| Médecin existant  | Médecin introuvable.                                            |
+| Statuts autorisés | PLANIFIE, ANNULE, TERMINE                                       |
+| Statut invalide   | Statut invalide. Valeurs possibles : PLANIFIE, ANNULE, TERMINE. |
+| Statut par défaut | PLANIFIE                                                        |
+
+### API interne
+
+Base : `/internal/api/v1/rendezvous`
+
+| Méthode | Endpoint        |
+| ------- | --------------- |
+| GET     | `/`             |
+| GET     | `/{id}`         |
+| GET     | `/patient/{id}` |
+| GET     | `/medecin/{id}` |
+| POST    | `/`             |
+| PUT     | `/{id}`         |
+| PATCH   | `/{id}/statut`  |
+| DELETE  | `/{id}`         |
+
+---
+
+## 3.4 📝 consultation-service (port 8085)
+
+### Règles métiers
+
+| Règle                   | Message d’erreur                         |
+| ----------------------- | ---------------------------------------- |
+| Rendez-vous existant    | Rendez-vous introuvable.                 |
+| Date obligatoire        | La date de consultation est obligatoire. |
+| Date valide             | Date de consultation invalide.           |
+| Rapport ≥ 10 caractères | Rapport de consultation insuffisant.     |
+
+### API interne
+
+Base : `/internal/api/v1/consultations`
+
+| Méthode | Endpoint           |
+| ------- | ------------------ |
+| GET     | `/`                |
+| GET     | `/{id}`            |
+| GET     | `/rendezvous/{id}` |
+| POST    | `/`                |
+| PUT     | `/{id}`            |
+| DELETE  | `/{id}`            |
+
+---
+
+## 4️⃣ dossier-service (port 8086)
+
+### Objectif
+
+Service composite fournissant une **vue Dossier Patient** par agrégation REST.
+
+### API interne
+
+Base : `/internal/api/v1/dossiers`
+
+| Méthode | Endpoint               |
+| ------- | ---------------------- |
+| GET     | `/patient/{patientId}` |
+
+---
+
+## 5️⃣ API Gateway (port 8080)
+
+### Rôle
+
+Point d’entrée unique des clients externes.
+
+### Mapping API externe ↔ API interne
+
+| Domaine       | API Externe          | API Interne                      |
+| ------------- | -------------------- | -------------------------------- |
+| Patients      | `/api/patients`      | `/internal/api/v1/patients`      |
+| Médecins      | `/api/medecins`      | `/internal/api/v1/medecins`      |
+| Rendez-vous   | `/api/rendezvous`    | `/internal/api/v1/rendezvous`    |
+| Consultations | `/api/consultations` | `/internal/api/v1/consultations` |
+| Dossiers      | `/api/dossiers`      | `/internal/api/v1/dossiers`      |
+
+---
+
+## 6️⃣ Livrables attendus
+
+* Projet complet (ZIP ou GitHub)
+* Liste des endpoints REST
+* Captures d’écran de tests (GET, POST, etc.)
+* Rapport (README ou PDF)
+
+---
+
+## 🚫 Contraintes absolues
+
+* ❌ Pas de dépôt partagé
+* ❌ Pas d’entités partagées
+* ❌ Pas d’ESB
+* ❌ Pas d’accès direct aux bases entre services
+* ❌ Pas d’accès client direct aux microservices
+
+---
+
+**Bon courage 🌟**
