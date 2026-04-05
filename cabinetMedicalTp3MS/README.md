@@ -1,14 +1,6 @@
 # TP3 - Rapport
 ## Architecture Microservices (REST) - Gestion d'un Cabinet Medical
 
-**Etudiant** : [A completer]  
-**Encadrant** : Jaouad OUHSSAINE  
-**Module** : Systemes Distribues Bases sur les Microservices  
-**Etablissement** : Faculte des Sciences de Rabat  
-**Date** : [A completer]
-
----
-
 ## 1. Contexte et objectifs
 
 Ce TP correspond a la **troisieme phase** du projet pedagogique evolutif  
@@ -97,7 +89,7 @@ Objectifs principaux :
 
 ---
 
-## 6. Regles metiers (resume)
+## 6. Regles metiers 
 
 **Patient**
 - Nom obligatoire
@@ -124,19 +116,38 @@ Objectifs principaux :
 
 ---
 
-## 7. Captures d'ecran des tests (version minimale)
+## 7. Captures d'ecran des tests
 
 ### 7.1 Patient
-- POST `/api/patients`
+- GET `/api/patients/{id}`
+  <img width="512" height="459" alt="image" src="https://github.com/user-attachments/assets/17a123c2-3c89-4758-b387-742912c9d684" />
+
 
 ### 7.2 Medecin
+
 - PUT `/api/medecins/{id}`
+<img width="460" height="512" alt="image" src="https://github.com/user-attachments/assets/b4525f62-8bb2-46a1-953e-e83615b66884" />
+
 
 ### 7.3 Rendezvous
+
 - PATCH `/api/rendezvous/{id}/statut`
+<img width="480" height="512" alt="image" src="https://github.com/user-attachments/assets/350f7aba-f1f3-46e8-96cd-0d83ce361fb4" />
+
 
 ### 7.4 Consultation
-- GET `/api/consultations/rendezvous/{id}`
+
+- POST `/api/consultations` erreur de temps dans le future
+ <img width="541" height="633" alt="image" src="https://github.com/user-attachments/assets/fd7b8f00-1690-4d50-b858-7efc1e71b9bc" />
+
+- GET by rendezvous
+GET `/api/consultations/rendezvous/{rendezvousId}`
+
+<img width="686" height="523" alt="image" src="https://github.com/user-attachments/assets/43dead5e-697b-430f-bf13-1c8b55e11bde" />
+
+
 
 ### 7.5 Dossier
 - GET `/api/dossiers/patient/{patientId}`
+
+<img width="1600" height="729" alt="image" src="https://github.com/user-attachments/assets/174ad004-6674-4efa-ad0f-7b9cdab7d088" />
